@@ -23,6 +23,7 @@ final class AppStoreScreenshotTests: XCTestCase {
         let regularExpression: String
         let searchCommands: String
         let replacement: String
+        let paletteQuery: String
     }
 
     private static let nginx = """
@@ -125,7 +126,8 @@ final class AppStoreScreenshotTests: XCTestCase {
         replace: "Replace",
         regularExpression: "Regular Expression",
         searchCommands: "Search Commands",
-        replacement: "ALERT"
+        replacement: "ALERT",
+        paletteQuery: "sort"
     )
 
     private static let german = Demo(
@@ -198,7 +200,8 @@ final class AppStoreScreenshotTests: XCTestCase {
         replace: "Ersetzen",
         regularExpression: "Regulärer Ausdruck",
         searchCommands: "Befehl suchen",
-        replacement: "ALARM"
+        replacement: "ALARM",
+        paletteQuery: "sortieren"
     )
 
     private let demo = ProcessInfo.processInfo.environment["SCREENSHOT_LANGUAGE"] == "de" ? AppStoreScreenshotTests.german : AppStoreScreenshotTests.english
@@ -360,7 +363,7 @@ final class AppStoreScreenshotTests: XCTestCase {
         app.typeKey("a", modifierFlags: [.command, .shift])
         let paletteField = app.textFields[demo.searchCommands]
         XCTAssertTrue(paletteField.waitForExistence(timeout: 3))
-        paletteField.typeText("sort")
+        paletteField.typeText(demo.paletteQuery)
         capture(notes, name: "05-private")
     }
 }
