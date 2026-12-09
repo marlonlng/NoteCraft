@@ -167,7 +167,8 @@ extension EditorTextView: NSToolbarItemValidation, NSPopoverDelegate {
             guard response == .OK else { return }
             let urls = panel.urls
             MainActor.assumeIsolated {
-                self?.insertImages(urls, replacing: range)
+                guard let self else { return }
+                self.insertImages(urls, replacing: range)
             }
         }
     }
