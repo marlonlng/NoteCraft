@@ -66,9 +66,9 @@ final class NoteCraftUITests: XCTestCase {
         app.typeKey("s", modifierFlags: .command)
         let sheet = app.sheets.firstMatch
         XCTAssertTrue(sheet.waitForExistence(timeout: 5))
-        let nameField = sheet.textFields.matching(NSPredicate(format: "value ENDSWITH '.md'")).firstMatch
+        let nameField = sheet.textFields["saveAsNameTextField"]
         XCTAssertTrue(nameField.waitForExistence(timeout: 5))
-        XCTAssertFalse(sheet.textFields.matching(NSPredicate(format: "value ENDSWITH '.txt'")).firstMatch.exists)
+        XCTAssertEqual((nameField.value as? String).map { ($0 as NSString).pathExtension }, "md")
         attachScreenshot("Save Markdown")
         sheet.buttons["Cancel"].click()
     }
