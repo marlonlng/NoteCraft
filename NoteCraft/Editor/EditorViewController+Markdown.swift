@@ -115,7 +115,9 @@ extension EditorViewController {
         textView.scroll(NSPoint(x: scrollView.contentView.bounds.minX, y: rect.minY + fraction * rect.height))
     }
 
+    /// Colors text that scrolled into view and moves the preview along, as the settings ask.
     func editorDidScroll() {
+        highlightController.colorVisibleText()
         guard isPreviewVisible, settings.markdownScrollSync != .independent, Date() >= ignoresEditorScrollUntil else { return }
         ignoresPreviewScrollUntil = Date().addingTimeInterval(0.25)
         previewController?.scroll(toLine: editorTopLine())

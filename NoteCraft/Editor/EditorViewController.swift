@@ -378,6 +378,7 @@ final class EditorViewController: NSViewController {
             rulerView.numberFont = .monospacedDigitSystemFont(ofSize: max(9, font.pointSize - 1), weight: .regular)
             (textView.layoutManager as? EditorLayoutManager)?.invisiblesFont = font
         }
+        highlightController.colorVisibleText()
     }
 
     private func rebuildLineIndex() {
@@ -447,7 +448,7 @@ extension EditorViewController: NSTextStorageDelegate, NSTextViewDelegate {
         MainActor.assumeIsolated {
             lineIndex.applyEdit(editedRange: editedRange, changeInLength: delta, in: document.textStorage.string as NSString)
             rulerView?.lineIndex = lineIndex
-            highlightController?.textDidChange()
+            highlightController?.textDidChange(in: editedRange, changeInLength: delta)
             scheduleFindRefresh()
             schedulePreviewUpdate()
             updateStatus()

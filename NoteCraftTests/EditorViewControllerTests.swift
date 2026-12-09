@@ -180,6 +180,56 @@ struct EditorViewControllerTests {
         #expect(controller.appliedTokens.isEmpty)
     }
 
+    @Test func colorsOnlyTheTextInViewOfLongDocuments() async throws {
+        let text = String(repeating: "let value = 1\n", count: 5000)
+        let fixture = try TestSupport.makeEditor(text, fileName: "main.swift")
+        defer { fixture.close() }
+        let controller = fixture.editor.highlightController!
+        controller.schedule(after: .zero)
+        await controller.waitUntilFinished()
+        let layoutManager = try #require(fixture.textView.layoutManager)
+        let last = (text as NSString).length - 14
+        func color(at index: Int) -> NSColor? {
+            layoutManager.temporaryAttribute(.foregroundColor, atCharacterIndex: index, effectiveRange: nil) as? NSColor
+        }
+        #expect(color(at: 0) != nil)
+        #expect(color(at: last) == nil)
+        #expect(controller.coloredCharacters.count < (text as NSString).length / 10)
+
+        fixture.textView.scrollRangeToVisible(NSRange(location: last, length: 0))
+        fixture.editor.editorDidScroll()
+        #expect(color(at: last) != nil)
+    }
+
+    @Test func movesColorsWithEditsAndColorsNewTextOnceTokenized() async throws {
+        let fixture = try TestSupport.makeEditor("let a = 1\nlet b = 2\n", fileName: "main.swift")
+        defer { fixture.close() }
+        let controller = fixture.editor.highlightController!
+        controller.schedule(after: .zero)
+        await controller.waitUntilFinished()
+        let layoutManager = try #require(fixture.textView.layoutManager)
+        func color(at index: Int) -> NSColor? {
+            layoutManager.temporaryAttribute(.foregroundColor, atCharacterIndex: index, effectiveRange: nil) as? NSColor
+        }
+        let keyword = try #require(color(at: 0))
+        fixture.textView.setSelectedRange(NSRange(location: 0, length: 0))
+        fixture.textView.insertText("var c = 3\n", replacementRange: NSRange(location: NSNotFound, length: 0))
+        #expect(color(at: 10) == keyword)
+        #expect(color(at: 0) == nil)
+        #expect(!controller.coloredCharacters.contains(0))
+        #expect(controller.coloredCharacters.contains(10))
+        controller.colorVisibleText()
+        #expect(color(at: 0) == nil)
+
+        controller.schedule(after: .zero)
+        await controller.waitUntilFinished()
+        #expect(color(at: 0) == keyword)
+        fixture.textView.setSelectedRange(NSRange(location: 0, length: 10))
+        fixture.textView.delete(nil)
+        #expect(color(at: 0) == keyword)
+        #expect(controller.coloredCharacters.contains(0))
+    }
+
     @Test func preservesSelectionWhenDocumentReloads() throws {
         let fixture = try TestSupport.makeEditor("0123456789")
         defer { fixture.close() }
