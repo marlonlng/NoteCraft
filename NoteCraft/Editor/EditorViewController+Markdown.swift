@@ -8,7 +8,8 @@ extension EditorViewController {
     }
 
     var isPreviewVisible: Bool {
-        previewController?.view.superview === contentSplitView
+        guard isEditorLoaded, let previewController else { return false }
+        return previewController.view.superview === contentSplitView
     }
 
     var allowsExternalContent: Bool {

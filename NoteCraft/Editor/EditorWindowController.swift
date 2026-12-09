@@ -17,18 +17,57 @@ extension NSToolbarItem.Identifier {
     static let markdownItems: [NSToolbarItem.Identifier] = markdownToolItems + [.preview]
 }
 
+/// Holds the sidebar and sets up its SwiftUI content only when the sidebar is first shown.
+///
+/// AppKit loads the view of a sidebar item even while it is collapsed, so the view itself starts out empty.
+final class SidebarViewController: NSViewController {
+    let workspace: WorkspaceModel
+    private(set) var content: NSViewController?
+
+    init(workspace: WorkspaceModel) {
+        self.workspace = workspace
+        super.init(nibName: nil, bundle: nil)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) is not supported")
+    }
+
+    override func loadView() {
+        view = NSView()
+    }
+
+    func loadContentIfNeeded() {
+        guard content == nil else { return }
+        let content = NSHostingController(rootView: SidebarView(workspace: workspace))
+        addChild(content)
+        content.view.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(content.view)
+        NSLayoutConstraint.activate([
+            content.view.topAnchor.constraint(equalTo: view.topAnchor),
+            content.view.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            content.view.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            content.view.bottomAnchor.constraint(equalTo: view.bottomAnchor)
+        ])
+        self.content = content
+    }
+}
+
 final class EditorSplitViewController: NSSplitViewController {
     static let sidebarVisibilityKey = "ShowsSidebar"
 
     let sidebarItem: NSSplitViewItem
+    let sidebarController: SidebarViewController
     let editorViewController: EditorViewController
     let workspace: WorkspaceModel
     private var observer: NSObjectProtocol?
+    private var collapseObservation: NSKeyValueObservation?
 
     init(editor: EditorViewController, workspace: WorkspaceModel) {
         editorViewController = editor
         self.workspace = workspace
-        let sidebarController = NSHostingController(rootView: SidebarView(workspace: workspace))
+        sidebarController = SidebarViewController(workspace: workspace)
         sidebarItem = NSSplitViewItem(sidebarWithViewController: sidebarController)
         sidebarItem.minimumThickness = 200
         sidebarItem.maximumThickness = 420
@@ -39,6 +78,15 @@ final class EditorSplitViewController: NSSplitViewController {
         contentItem.minimumThickness = 320
         addSplitViewItem(sidebarItem)
         addSplitViewItem(contentItem)
+        if !sidebarItem.isCollapsed {
+            sidebarController.loadContentIfNeeded()
+        }
+        collapseObservation = sidebarItem.observe(\.isCollapsed) { [weak self] _, _ in
+            MainActor.assumeIsolated {
+                guard let self, !self.sidebarItem.isCollapsed else { return }
+                self.sidebarController.loadContentIfNeeded()
+            }
+        }
     }
 
     /// Whether new windows show the sidebar: the stored choice, which a launch argument such as `-ShowsSidebar NO`
@@ -76,6 +124,9 @@ final class EditorSplitViewController: NSSplitViewController {
 
     override func toggleSidebar(_ sender: Any?) {
         let willBeVisible = sidebarItem.isCollapsed
+        if willBeVisible {
+            sidebarController.loadContentIfNeeded()
+        }
         super.toggleSidebar(sender)
         publishSidebarVisibility(willBeVisible)
     }
@@ -84,6 +135,7 @@ final class EditorSplitViewController: NSSplitViewController {
     func showSidebar(section: SidebarSection) {
         workspace.selectedSection = section
         if sidebarItem.isCollapsed {
+            sidebarController.loadContentIfNeeded()
             sidebarItem.animator().isCollapsed = false
             publishSidebarVisibility(true)
         }
@@ -102,10 +154,15 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSTool
     static let markdownToolsKey = "AddedMarkdownToolCapsule"
     /// The size of new windows, wide enough for the Markdown tools next to the sidebar.
     static let defaultContentSize = NSSize(width: 1100, height: 700)
+    /// Set when the app quits. AppKit then closes the windows one by one and selects each remaining tab, which must
+    /// not build their editors.
+    static var isTerminating = false
 
     let editorViewController: EditorViewController
     let splitController: EditorSplitViewController
     private var palettePanel: CommandPalettePanel?
+    private var tabSelectionObservation: NSKeyValueObservation?
+    private weak var observedTabGroup: NSWindowTabGroup?
     var markdownToolStates: [Bool] = []
 
     init(
@@ -129,8 +186,8 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSTool
         window.toolbarStyle = .unified
         window.titleVisibility = .visible
         super.init(window: window)
+        splitController.view.setFrameSize(Self.defaultContentSize)
         window.contentViewController = splitController
-        window.setContentSize(Self.defaultContentSize)
         window.delegate = self
         shouldCascadeWindows = true
         configureToolbar(defaults: defaults)
@@ -141,7 +198,46 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSTool
         editorViewController.onEditingStateChange = { [weak self] in
             self?.updateMarkdownToolStates()
         }
+        editorViewController.onWillAppear = { [weak self] in
+            self?.loadEditorIfShown()
+        }
         updateMarkdownToolStates()
+    }
+
+    /// Builds the editor when the window is on its own or the selected tab, and otherwise waits for the tab to be
+    /// selected.
+    ///
+    /// AppKit lets every restored tab appear, also those in the background, so appearing alone does not mean shown.
+    func loadEditorIfShown() {
+        guard let window, !editorViewController.isEditorLoaded else { return }
+        let group = window.tabGroup
+        guard let group, group.windows.count > 1, group.selectedWindow !== window else {
+            tabSelectionObservation = nil
+            loadEditorUnlessTerminating()
+            return
+        }
+        guard group !== observedTabGroup else { return }
+        observedTabGroup = group
+        tabSelectionObservation = group.observe(\.selectedWindow) { [weak self] _, _ in
+            MainActor.assumeIsolated {
+                self?.loadEditorIfShown()
+            }
+        }
+    }
+
+    func windowDidBecomeKey(_ notification: Notification) {
+        loadEditorUnlessTerminating()
+    }
+
+    func windowDidChangeOcclusionState(_ notification: Notification) {
+        if window?.occlusionState.contains(.visible) == true {
+            loadEditorUnlessTerminating()
+        }
+    }
+
+    private func loadEditorUnlessTerminating() {
+        guard !Self.isTerminating else { return }
+        editorViewController.loadEditorIfNeeded()
     }
 
     @available(*, unavailable)
@@ -258,11 +354,14 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSTool
         }
     }
 
-    /// Shows the Markdown tools and the preview item only while the document is Markdown.
+    /// Shows the Markdown tools and the preview item only while the document is Markdown, filling in the tools first.
     func updateMarkdownToolbarItems() {
-        let isHidden = !editorViewController.isMarkdownDocument
+        let isMarkdown = editorViewController.isMarkdownDocument
         for item in window?.toolbar?.items ?? [] where NSToolbarItem.Identifier.markdownItems.contains(item.itemIdentifier) {
-            item.isHidden = isHidden
+            if isMarkdown {
+                populateMarkdownTool(item)
+            }
+            item.isHidden = !isMarkdown
         }
         updateMarkdownToolStates()
     }
@@ -296,7 +395,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSTool
             item.isHidden = !editorViewController.isMarkdownDocument
             return item
         default:
-            guard let item = makeMarkdownTool(itemIdentifier) else { return nil }
+            guard let item = makeMarkdownTool(itemIdentifier, isPopulated: !flag || editorViewController.isMarkdownDocument) else { return nil }
             item.isHidden = !editorViewController.isMarkdownDocument
             item.visibilityPriority = Self.visibilityPriority(of: itemIdentifier)
             if let group = item as? NSToolbarItemGroup {
@@ -332,6 +431,6 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSTool
         if let url = textDocument?.fileURL {
             return [url]
         }
-        return [editorViewController.textView.string]
+        return [editorViewController.document.textStorage.string]
     }
 }

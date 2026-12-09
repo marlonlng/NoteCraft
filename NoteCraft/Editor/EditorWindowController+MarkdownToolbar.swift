@@ -54,8 +54,10 @@ extension EditorWindowController {
     /// Builds the Markdown capsule or the menu with the remaining formats; returns `nil` for other identifiers.
     ///
     /// The tools send their commands to the first responder, so they work on the focused editor. A tool with a submenu
-    /// shows that submenu in the overflow menu.
-    func makeMarkdownTool(_ identifier: NSToolbarItem.Identifier) -> NSToolbarItem? {
+    /// shows that submenu in the overflow menu. Without `isPopulated` the item stays empty until `populateMarkdownTool`,
+    /// so windows of other languages do not build tools they hide.
+    func makeMarkdownTool(_ identifier: NSToolbarItem.Identifier, isPopulated: Bool = true) -> NSToolbarItem? {
+        let item: NSToolbarItem
         switch identifier {
         case .markdownTools:
             let label = L10n.MarkdownToolbar.tools
@@ -63,39 +65,53 @@ extension EditorWindowController {
             group.label = label
             group.paletteLabel = label
             group.controlRepresentation = .expanded
-            group.subitems = Self.markdownTools.enumerated().map { index, tool in
-                let item = NSToolbarItem(itemIdentifier: NSToolbarItem.Identifier("\(identifier.rawValue).\(index)"))
-                item.label = tool.label
-                item.paletteLabel = tool.label
-                item.toolTip = tool.label
-                item.image = tool.image
-                item.action = tool.action
-                if let makeSubmenu = tool.makeSubmenu {
-                    let menuItem = NSMenuItem(title: tool.label, action: nil, keyEquivalent: "")
-                    menuItem.submenu = makeSubmenu()
-                    item.menuFormRepresentation = menuItem
-                }
-                return item
-            }
-            return group
+            item = group
         case .markdownMore:
             let label = L10n.MarkdownToolbar.moreFormats
-            let item = NSMenuToolbarItem(itemIdentifier: identifier)
-            item.label = label
-            item.paletteLabel = label
-            item.toolTip = label
-            item.image = NSImage(systemSymbolName: "ellipsis", accessibilityDescription: label)
-            item.menu = MainMenuBuilder(appDelegate: nil).makeMoreFormatsMenu()
-            item.showsIndicator = false
-            return item
+            let menuItem = NSMenuToolbarItem(itemIdentifier: identifier)
+            menuItem.label = label
+            menuItem.paletteLabel = label
+            menuItem.toolTip = label
+            menuItem.image = NSImage(systemSymbolName: "ellipsis", accessibilityDescription: label)
+            menuItem.showsIndicator = false
+            item = menuItem
         default:
             return nil
         }
+        if isPopulated {
+            populateMarkdownTool(item)
+        }
+        return item
     }
 
-    /// Shows the tools whose format applies at the selection in the accent color; large files show no formats.
+    /// Gives the Markdown capsule its tools and the remaining formats item its menu, unless they have them already.
+    func populateMarkdownTool(_ item: NSToolbarItem) {
+        if let group = item as? NSToolbarItemGroup, group.itemIdentifier == .markdownTools, group.subitems.isEmpty {
+            group.subitems = Self.markdownTools.enumerated().map { index, tool in
+                let subitem = NSToolbarItem(itemIdentifier: NSToolbarItem.Identifier("\(group.itemIdentifier.rawValue).\(index)"))
+                subitem.label = tool.label
+                subitem.paletteLabel = tool.label
+                subitem.toolTip = tool.label
+                subitem.image = tool.image
+                subitem.action = tool.action
+                if let makeSubmenu = tool.makeSubmenu {
+                    let menuItem = NSMenuItem(title: tool.label, action: nil, keyEquivalent: "")
+                    menuItem.submenu = makeSubmenu()
+                    subitem.menuFormRepresentation = menuItem
+                }
+                return subitem
+            }
+            applyMarkdownToolStates(to: group)
+        } else if let menuItem = item as? NSMenuToolbarItem, menuItem.itemIdentifier == .markdownMore, menuItem.menu.items.isEmpty {
+            menuItem.menu = MainMenuBuilder(appDelegate: nil).makeMoreFormatsMenu()
+        }
+    }
+
+    /// Shows the tools whose format applies at the selection in the accent color; large files and editors that were
+    /// not shown yet show no formats.
     func updateMarkdownToolStates() {
-        let showsState = editorViewController.isMarkdownDocument && !editorViewController.document.attributes.isLargeFile
+        let editor = editorViewController
+        let showsState = editor.isEditorLoaded && editor.isMarkdownDocument && !editor.document.attributes.isLargeFile
         let state = showsState ? editorViewController.textView.markdownFormatState : MarkdownFormatState()
         let states = Self.markdownTools.map { $0.isActive(state) }
         guard states != markdownToolStates else { return }

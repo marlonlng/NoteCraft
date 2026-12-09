@@ -28,6 +28,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        EditorWindowController.isTerminating = true
+        return .terminateNow
+    }
+
     func applicationShouldOpenUntitledFile(_ sender: NSApplication) -> Bool {
         !isRunningTests
     }

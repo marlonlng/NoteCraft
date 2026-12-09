@@ -305,8 +305,8 @@ final class TextDocument: NSDocument {
 
     override func encodeRestorableState(with coder: NSCoder) {
         super.encodeRestorableState(with: coder)
-        if let editor {
-            coder.encode(NSStringFromRange(editor.selectedRange), forKey: Self.selectionRestorationKey)
+        if let selection = editor?.selectedRange ?? pendingSelection {
+            coder.encode(NSStringFromRange(selection), forKey: Self.selectionRestorationKey)
         }
         if attributes.isLanguageOverridden {
             coder.encode(attributes.language.id, forKey: Self.languageRestorationKey)

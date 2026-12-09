@@ -35,7 +35,7 @@ enum TestSupport {
         return document
     }
 
-    /// A complete editor window for `text` with isolated settings, workspace and find pasteboard.
+    /// A complete editor window for `text` with isolated settings, workspace and find pasteboard, built as if shown.
     static func makeEditor(
         _ text: String = "",
         fileName: String? = "notes.txt",
@@ -51,6 +51,7 @@ enum TestSupport {
         )
         document.addWindowController(controller)
         controller.window?.setFrame(NSRect(x: 0, y: 0, width: 900, height: 600), display: false)
+        controller.editorViewController.loadEditorIfNeeded()
         controller.window?.layoutIfNeeded()
         return EditorFixture(document: document, windowController: controller, workspace: workspace)
     }

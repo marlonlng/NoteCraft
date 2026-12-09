@@ -25,8 +25,9 @@ extension EditorViewController: NSMenuItemValidation {
     }
 
     private func focusFindBar() {
-        findBarHost.layoutSubtreeIfNeeded()
-        view.window?.makeFirstResponder(findBarHost)
+        let findBar = loadFindBarIfNeeded()
+        view.layoutSubtreeIfNeeded()
+        view.window?.makeFirstResponder(findBar)
     }
 
     @objc func findNextMatch(_ sender: Any?) {

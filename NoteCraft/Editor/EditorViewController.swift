@@ -19,9 +19,10 @@ final class EditorViewController: NSViewController {
     let settingsStore: SettingsStore
     let findBarModel: FindBarModel
     let statusBarModel = StatusBarModel()
-    private(set) var textView: EditorTextView!
-    private(set) var scrollView: NSScrollView!
-    private(set) var contentSplitView: NSSplitView!
+    private var loadedTextView: EditorTextView?
+    private var loadedScrollView: NSScrollView?
+    private var loadedContentSplitView: NSSplitView?
+    private var stackView: NSStackView?
     var previewController: MarkdownPreviewController?
     var externalContentStore = ExternalContentStore.shared
     var folderAccessStore = FolderAccessStore.shared
@@ -31,13 +32,16 @@ final class EditorViewController: NSViewController {
     var ignoresPreviewScrollUntil = Date.distantPast
     var onDocumentAttributesChange: (() -> Void)?
     var onEditingStateChange: (() -> Void)?
+    /// Decides whether appearing builds the editor; without it, appearing always does.
+    var onWillAppear: (() -> Void)?
     private(set) var rulerView: LineNumberRulerView!
     private(set) var highlightController: SyntaxHighlightController!
     private(set) var lineIndex = LineIndex(text: "")
     private(set) var zoomScale: CGFloat = 1
     private(set) var theme: Theme = .paper
-    private var statusBarHost: NSView!
-    private(set) var findBarHost: NSView!
+    private var statusBarHost: NSView?
+    private(set) var bannerHost: NSView?
+    private(set) var findBarHost: NSView?
     private var findRefreshTask: Task<Void, Never>?
     private var storedSelectionBeforeReload: NSRange?
     private var observers: [NSObjectProtocol] = []
@@ -66,16 +70,54 @@ final class EditorViewController: NSViewController {
         settingsStore.settings
     }
 
+    /// Whether the editor exists. It is built when the window first appears, so tabs in the background cost little.
+    var isEditorLoaded: Bool {
+        loadedTextView != nil
+    }
+
+    /// The text view; reading it builds the editor if the window has not shown it yet.
+    var textView: EditorTextView! {
+        loadEditorIfNeeded()
+        return loadedTextView
+    }
+
+    var scrollView: NSScrollView! {
+        loadEditorIfNeeded()
+        return loadedScrollView
+    }
+
+    var contentSplitView: NSSplitView! {
+        loadEditorIfNeeded()
+        return loadedContentSplitView
+    }
+
     override func loadView() {
         let container = EditorContainerView(frame: NSRect(x: 0, y: 0, width: 800, height: 600))
         container.onAppearanceChange = { [weak self] in
             self?.applyAppearance()
         }
         view = container
+    }
 
+    override func viewWillAppear() {
+        super.viewWillAppear()
+        if let onWillAppear {
+            onWillAppear()
+        } else {
+            loadEditorIfNeeded()
+        }
+    }
+
+    /// Builds text view, line numbers, status bar and, for Markdown, the preview, applies a pending selection and
+    /// focuses the text in a window on screen.
+    func loadEditorIfNeeded() {
+        guard loadedTextView == nil else { return }
+        let container = view
         let editor = EditorTextView.makeScrollableEditor(textStorage: document.textStorage)
-        textView = editor.textView
-        scrollView = editor.scrollView
+        let textView = editor.textView
+        let scrollView = editor.scrollView
+        loadedTextView = textView
+        loadedScrollView = scrollView
         textView.delegate = self
         textView.onCancel = { [weak self] in
             guard let self, self.findBarModel.isVisible else { return false }
@@ -98,44 +140,22 @@ final class EditorViewController: NSViewController {
         guard let layoutManager = textView.layoutManager else { return }
         highlightController = SyntaxHighlightController(textStorage: document.textStorage, layoutManager: layoutManager)
 
-        let bannerHost = NSHostingView(rootView: BannerContainer(attributes: document.attributes, controller: self))
-        let findBarHost = NSHostingView(rootView: FindBarContainer(model: findBarModel))
-        let statusHost = NSHostingView(rootView: StatusBarContainer(
-            model: statusBarModel,
-            attributes: document.attributes,
-            document: document,
-            actions: self
-        ))
-        statusBarHost = statusHost
-        self.findBarHost = findBarHost
-        bannerHost.sizingOptions = [.intrinsicContentSize]
-        findBarHost.sizingOptions = [.intrinsicContentSize]
-        statusHost.sizingOptions = [.intrinsicContentSize]
-        for host in [bannerHost, findBarHost, statusHost] as [NSView] {
-            host.setContentHuggingPriority(.required, for: .vertical)
-            host.setContentCompressionResistancePriority(.required, for: .vertical)
-            host.setContentHuggingPriority(.defaultLow, for: .horizontal)
-            host.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        }
-
         let splitView = NSSplitView()
         splitView.isVertical = true
         splitView.dividerStyle = .thin
         splitView.delegate = self
         splitView.addSubview(scrollView)
-        contentSplitView = splitView
+        loadedContentSplitView = splitView
         scrollView.contentView.postsBoundsChangedNotifications = true
 
-        let stack = NSStackView(views: [bannerHost, findBarHost, splitView, statusHost])
+        let stack = NSStackView(views: [splitView])
         stack.orientation = .vertical
         stack.alignment = .leading
         stack.distribution = .fill
         stack.spacing = 0
         stack.translatesAutoresizingMaskIntoConstraints = false
-        for subview in stack.arrangedSubviews {
-            subview.translatesAutoresizingMaskIntoConstraints = false
-            subview.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
-        }
+        splitView.translatesAutoresizingMaskIntoConstraints = false
+        splitView.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
         splitView.setContentHuggingPriority(.defaultLow, for: .vertical)
         container.addSubview(stack)
         NSLayoutConstraint.activate([
@@ -144,7 +164,11 @@ final class EditorViewController: NSViewController {
             stack.trailingAnchor.constraint(equalTo: container.trailingAnchor),
             stack.bottomAnchor.constraint(equalTo: container.bottomAnchor)
         ])
+        stackView = stack
+        let statusHost = makeBarHost(StatusBarContainer(model: statusBarModel, attributes: document.attributes, document: document, actions: self))
+        insertBar(statusHost, at: stack.arrangedSubviews.count)
         statusHost.isHidden = !showsStatusBar
+        statusBarHost = statusHost
 
         findBarModel.target = self
         document.textStorage.delegate = self
@@ -152,17 +176,80 @@ final class EditorViewController: NSViewController {
         rebuildLineIndex()
         applySettings()
         observeNotifications()
+        updateBars()
+        observeBars()
         if let pending = document.pendingSelection {
             document.pendingSelection = nil
+            view.window?.contentView?.layoutSubtreeIfNeeded()
             select(pending)
         } else {
             textView.setSelectedRange(NSRange(location: 0, length: 0))
         }
+        if let window = view.window, window.isVisible, window.firstResponder == nil || window.firstResponder === window {
+            window.makeFirstResponder(textView)
+        }
+    }
+
+    private func makeBarHost<Content: View>(_ content: Content) -> NSView {
+        let host = NSHostingView(rootView: content)
+        host.sizingOptions = [.intrinsicContentSize]
+        host.setContentHuggingPriority(.required, for: .vertical)
+        host.setContentCompressionResistancePriority(.required, for: .vertical)
+        host.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        host.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        host.translatesAutoresizingMaskIntoConstraints = false
+        return host
+    }
+
+    private func insertBar(_ host: NSView, at index: Int) {
+        guard let stackView else { return }
+        stackView.insertArrangedSubview(host, at: index)
+        host.widthAnchor.constraint(equalTo: stackView.widthAnchor).isActive = true
+    }
+
+    /// Adds the banner and the find bar the first time they have something to show.
+    private func updateBars() {
+        if bannerHost == nil, document.attributes.externalChange != nil {
+            let host = makeBarHost(BannerContainer(attributes: document.attributes, controller: self))
+            insertBar(host, at: 0)
+            bannerHost = host
+        }
+        if findBarModel.isVisible {
+            loadFindBarIfNeeded()
+        }
+    }
+
+    /// Calls `updateBars` whenever an external change or the find bar may need a bar that does not exist yet.
+    private func observeBars() {
+        guard bannerHost == nil || findBarHost == nil else { return }
+        withObservationTracking {
+            _ = document.attributes.externalChange
+            _ = findBarModel.isVisible
+        } onChange: { [weak self] in
+            Task { @MainActor in
+                self?.updateBars()
+                self?.observeBars()
+            }
+        }
+    }
+
+    /// Returns the find bar, adding it below the banner on first use.
+    @discardableResult
+    func loadFindBarIfNeeded() -> NSView {
+        if let findBarHost {
+            return findBarHost
+        }
+        let host = makeBarHost(FindBarContainer(model: findBarModel))
+        insertBar(host, at: bannerHost == nil ? 0 : 1)
+        findBarHost = host
+        return host
     }
 
     override func viewDidAppear() {
         super.viewDidAppear()
-        view.window?.makeFirstResponder(textView)
+        if let loadedTextView {
+            view.window?.makeFirstResponder(loadedTextView)
+        }
     }
 
     isolated deinit {
@@ -203,7 +290,10 @@ final class EditorViewController: NSViewController {
     }
 
     /// Applies editor settings such as font, wrapping and visibility toggles to this editor.
+    ///
+    /// The theme comes first, so the text attributes are set once and a new preview renders once in the right colors.
     func applySettings() {
+        guard isEditorLoaded else { return }
         let settings = settings
         textView.autoIndents = settings.autoIndents
         textView.closesBrackets = settings.closesBrackets
@@ -213,12 +303,15 @@ final class EditorViewController: NSViewController {
         textView.setWrapsLines(settings.wrapsLines)
         scrollView.rulersVisible = settings.showsLineNumbers
         (textView.layoutManager as? EditorLayoutManager)?.drawsInvisibleCharacters = settings.showsInvisibleCharacters
+        let hadPreview = isPreviewVisible
+        applyTheme()
         applyDocumentAttributes()
-        applyAppearance()
+        redrawAfterThemeChange(refreshesPreview: hadPreview)
     }
 
     /// Applies language, indentation and large-file mode of the document.
     func applyDocumentAttributes() {
+        guard isEditorLoaded else { return }
         let attributes = document.attributes
         textView.indentation = attributes.indentation
         textView.commentSyntax = attributes.language.commentSyntax
@@ -233,6 +326,13 @@ final class EditorViewController: NSViewController {
 
     /// Applies the theme matching the current appearance.
     func applyAppearance() {
+        guard isEditorLoaded else { return }
+        applyTheme()
+        applyTextAttributes()
+        redrawAfterThemeChange(refreshesPreview: true)
+    }
+
+    private func applyTheme() {
         theme = settings.resolvedTheme(for: view.effectiveAppearance)
         let background = theme.background.nsColor
         textView.backgroundColor = background
@@ -246,11 +346,15 @@ final class EditorViewController: NSViewController {
         rulerView.currentNumberColor = theme.currentLineNumber.nsColor
         (textView.layoutManager as? EditorLayoutManager)?.invisiblesColor = theme.invisibles.nsColor
         highlightController.theme = theme
-        applyTextAttributes()
+    }
+
+    private func redrawAfterThemeChange(refreshesPreview: Bool) {
         highlightMatches(Array(findBarModel.matches.prefix(FindBarModel.highlightLimit)))
         rulerView.needsDisplay = true
         textView.needsDisplay = true
-        refreshPreview()
+        if refreshesPreview {
+            refreshPreview()
+        }
     }
 
     var baseTextAttributes: [NSAttributedString.Key: Any] {

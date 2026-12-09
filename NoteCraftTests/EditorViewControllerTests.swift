@@ -264,13 +264,200 @@ struct EditorViewControllerTests {
         #expect(selected == 3)
     }
 
-    @Test func drawsWholeWindow() throws {
+    @Test func drawsWholeWindow() async throws {
         let fixture = try TestSupport.makeEditor("struct A {}\n", fileName: "a.swift")
         defer { fixture.close() }
         fixture.editor.findBarModel.show(replacing: true)
         fixture.document.attributes.externalChange = .modified
         fixture.document.attributes.hasMixedLineEndings = true
+        #expect(await TestSupport.wait { fixture.editor.findBarHost != nil && fixture.editor.bannerHost != nil })
         let contentView = try #require(fixture.windowController.window?.contentView)
         #expect(TestSupport.draw(contentView) != nil)
+    }
+}
+
+@MainActor
+struct LazyEditorTests {
+    @MainActor
+    private struct Window {
+        let document: TextDocument
+        let controller: EditorWindowController
+
+        var editor: EditorViewController {
+            controller.editorViewController
+        }
+
+        func close() {
+            controller.window?.orderOut(nil)
+            document.removeWindowController(controller)
+            controller.close()
+        }
+    }
+
+    /// A window that was created but never shown, like a tab restored in the background.
+    private func makeWindow(_ text: String, fileName: String, settingsStore: SettingsStore? = nil) throws -> Window {
+        let document = try TestSupport.makeDocument(text, fileName: fileName, settingsStore: settingsStore)
+        let controller = EditorWindowController(
+            document: document,
+            workspace: WorkspaceModel(defaults: TestSupport.makeDefaults()),
+            findPasteboard: FindPasteboard(pasteboard: TestSupport.makePasteboard()),
+            defaults: TestSupport.makeDefaults()
+        )
+        document.addWindowController(controller)
+        return Window(document: document, controller: controller)
+    }
+
+    @Test func buildsTheEditorWhenTheWindowFirstAppears() throws {
+        let window = try makeWindow("# Title\n\nSome text\n", fileName: "a.md")
+        defer { window.close() }
+        #expect(!window.editor.isEditorLoaded)
+        #expect(window.document.editor == nil)
+        #expect(window.editor.previewController == nil)
+        window.document.pendingSelection = NSRange(location: 2, length: 5)
+        let nsWindow = try #require(window.controller.window)
+        nsWindow.alphaValue = 0
+        nsWindow.orderBack(nil)
+        #expect(window.editor.isEditorLoaded)
+        #expect(window.document.editor === window.editor)
+        #expect(window.editor.isPreviewVisible)
+        #expect(window.document.pendingSelection == nil)
+        #expect(window.editor.textView.selectedRange() == NSRange(location: 2, length: 5))
+    }
+
+    @Test func buildsBackgroundTabsWhenTheyAreSelected() throws {
+        let front = try makeWindow("front", fileName: "front.txt")
+        let back = try makeWindow("# Back\n", fileName: "back.md")
+        defer {
+            back.close()
+            front.close()
+        }
+        let frontWindow = try #require(front.controller.window)
+        let backWindow = try #require(back.controller.window)
+        frontWindow.alphaValue = 0
+        backWindow.alphaValue = 0
+        frontWindow.orderBack(nil)
+        #expect(front.editor.isEditorLoaded)
+        frontWindow.addTabbedWindow(backWindow, ordered: .above)
+        let group = try #require(frontWindow.tabGroup)
+        group.selectedWindow = frontWindow
+        back.controller.loadEditorIfShown()
+        #expect(!back.editor.isEditorLoaded)
+        #expect(back.editor.previewController == nil)
+        group.selectedWindow = backWindow
+        #expect(back.editor.isEditorLoaded)
+        #expect(back.editor.isPreviewVisible)
+    }
+
+    @Test func buildsTheEditorWhenTheWindowBecomesKey() throws {
+        let window = try makeWindow("text", fileName: "a.txt")
+        defer { window.close() }
+        window.controller.windowDidChangeOcclusionState(Notification(name: NSWindow.didChangeOcclusionStateNotification))
+        #expect(!window.editor.isEditorLoaded)
+        window.controller.windowDidBecomeKey(Notification(name: NSWindow.didBecomeKeyNotification))
+        #expect(window.editor.isEditorLoaded)
+    }
+
+    @Test func leavesEditorsUnbuiltWhileQuitting() throws {
+        let window = try makeWindow("text", fileName: "a.txt")
+        defer {
+            EditorWindowController.isTerminating = false
+            window.close()
+        }
+        #expect(AppDelegate().applicationShouldTerminate(NSApp) == .terminateNow)
+        #expect(EditorWindowController.isTerminating)
+        window.controller.windowDidBecomeKey(Notification(name: NSWindow.didBecomeKeyNotification))
+        window.controller.loadEditorIfShown()
+        #expect(!window.editor.isEditorLoaded)
+    }
+
+    @Test func leavesEditorsNotShownUnbuilt() throws {
+        let store = TestSupport.makeSettingsStore()
+        let window = try makeWindow("text", fileName: "a.txt", settingsStore: store)
+        defer { window.close() }
+        store.settings.fontSize += 1
+        window.editor.applySettings()
+        window.editor.applyAppearance()
+        window.document.setLanguage(LanguageCatalog.markdown)
+        window.controller.updateMarkdownToolStates()
+        #expect(!window.editor.isEditorLoaded)
+        #expect(!window.editor.isPreviewVisible)
+        _ = window.editor.textView
+        #expect(window.editor.isEditorLoaded)
+    }
+
+    @Test func savesTheSelectionOfAnEditorNotShownYet() throws {
+        let window = try makeWindow("hello world", fileName: "a.txt")
+        defer { window.close() }
+        window.document.pendingSelection = NSRange(location: 6, length: 5)
+        let archiver = NSKeyedArchiver(requiringSecureCoding: true)
+        window.document.encodeRestorableState(with: archiver)
+        archiver.finishEncoding()
+        let unarchiver = try NSKeyedUnarchiver(forReadingFrom: archiver.encodedData)
+        let saved = unarchiver.decodeObject(of: NSString.self, forKey: TextDocument.selectionRestorationKey) as String?
+        #expect(saved.map(NSRangeFromString) == NSRange(location: 6, length: 5))
+        #expect(!window.editor.isEditorLoaded)
+    }
+
+    @Test func opensNewWindowsAtTheDefaultSize() throws {
+        let window = try makeWindow("text", fileName: "a.txt")
+        defer { window.close() }
+        let nsWindow = try #require(window.controller.window)
+        #expect(nsWindow.contentRect(forFrameRect: nsWindow.frame).size == EditorWindowController.defaultContentSize)
+    }
+
+    @Test func fillsTheMarkdownToolsOnlyForMarkdown() throws {
+        let window = try makeWindow("text", fileName: "a.txt")
+        defer { window.close() }
+        let controller = window.controller
+        let toolbar = try #require(controller.window?.toolbar)
+        let tools = try #require(toolbar.items.first { $0.itemIdentifier == .markdownTools } as? NSToolbarItemGroup)
+        let more = try #require(toolbar.items.first { $0.itemIdentifier == .markdownMore } as? NSMenuToolbarItem)
+        #expect(tools.isHidden && tools.subitems.isEmpty)
+        #expect(more.isHidden && more.menu.items.isEmpty)
+        let palette = controller.toolbar(toolbar, itemForItemIdentifier: .markdownTools, willBeInsertedIntoToolbar: false) as? NSToolbarItemGroup
+        #expect(palette?.subitems.count == EditorWindowController.markdownTools.count)
+        window.editor.loadEditorIfNeeded()
+        window.document.setLanguage(LanguageCatalog.markdown)
+        #expect(!tools.isHidden && tools.subitems.count == EditorWindowController.markdownTools.count)
+        #expect(!more.isHidden && !more.menu.items.isEmpty)
+    }
+
+    @Test func loadsACollapsedSidebarOnlyWhenShown() throws {
+        let key = EditorSplitViewController.sidebarVisibilityKey
+        let stored = UserDefaults.standard.object(forKey: key)
+        UserDefaults.standard.set(false, forKey: key)
+        defer {
+            if let stored {
+                UserDefaults.standard.set(stored, forKey: key)
+            } else {
+                UserDefaults.standard.removeObject(forKey: key)
+            }
+        }
+        let fixture = try TestSupport.makeEditor("text")
+        defer { fixture.close() }
+        let split = fixture.windowController.splitController
+        #expect(split.sidebarController.content == nil)
+        split.showSidebar(section: .files)
+        #expect(split.sidebarController.content != nil)
+        split.toggleSidebar(nil)
+        TestSupport.spinRunLoop(0.5)
+        let other = try TestSupport.makeEditor("other")
+        defer { other.close() }
+        #expect(other.windowController.splitController.sidebarController.content == nil)
+        other.windowController.splitController.sidebarItem.isCollapsed = false
+        #expect(other.windowController.splitController.sidebarController.content != nil)
+    }
+
+    @Test func addsTheFindBarAndTheBannerOnFirstUse() async throws {
+        let fixture = try TestSupport.makeEditor("text")
+        defer { fixture.close() }
+        let editor = fixture.editor
+        #expect(editor.findBarHost == nil && editor.bannerHost == nil)
+        editor.showFindBar(nil)
+        #expect(editor.findBarHost != nil)
+        fixture.document.attributes.externalChange = .modified
+        #expect(await TestSupport.wait { editor.bannerHost != nil })
+        let stack = try #require(editor.bannerHost?.superview as? NSStackView)
+        #expect(stack.arrangedSubviews.prefix(2).map(ObjectIdentifier.init) == [editor.bannerHost, editor.findBarHost].compactMap { $0 }.map(ObjectIdentifier.init))
     }
 }
