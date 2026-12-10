@@ -2931,6 +2931,26 @@
         }
       }
     },
+    "Show Editor Only" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur Editor zeigen"
+          }
+        }
+      }
+    },
+    "Show Editor and Preview" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Editor und Vorschau zeigen"
+          }
+        }
+      }
+    },
     "Show Invisibles" : {
       "localizations" : {
         "de" : {
@@ -2957,6 +2977,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vorschau einblenden"
+          }
+        }
+      }
+    },
+    "Show Preview Only" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur Vorschau zeigen"
           }
         }
       }
@@ -3197,6 +3227,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Durchgestrichen"
+          }
+        }
+      }
+    },
+    "Switch Markdown View" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Markdown-Ansicht wechseln"
           }
         }
       }

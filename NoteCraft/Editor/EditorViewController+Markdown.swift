@@ -25,8 +25,37 @@ extension EditorViewController {
         )
     }
 
+    /// Switches to the next layout: editor and preview, then only the preview, then only the editor.
     @objc func togglePreview(_ sender: Any?) {
-        setPreviewVisible(!isPreviewVisible)
+        setMarkdownLayout(markdownLayout.next())
+    }
+
+    var markdownLayout: MarkdownLayout {
+        guard isPreviewVisible else { return .editorOnly }
+        return scrollView.isHidden ? .previewOnly : .editorAndPreview
+    }
+
+    /// Shows the editor, the preview or both; only Markdown documents have a preview.
+    func setMarkdownLayout(_ layout: MarkdownLayout) {
+        guard layout != markdownLayout else { return }
+        guard layout.showsPreview else {
+            setPreviewVisible(false)
+            view.window?.makeFirstResponder(textView)
+            return
+        }
+        guard isMarkdownDocument else { return }
+        let wasEditorHidden = scrollView.isHidden
+        scrollView.isHidden = !layout.showsEditor
+        setPreviewVisible(true)
+        if layout.showsEditor {
+            if wasEditorHidden {
+                splitEvenly(contentSplitView)
+            }
+            view.window?.makeFirstResponder(textView)
+        } else {
+            contentSplitView.resizeSubviews(withOldSize: contentSplitView.bounds.size)
+            view.window?.makeFirstResponder(previewController?.webView)
+        }
     }
 
     /// Shows or hides the preview next to the editor; only Markdown documents have a preview.
@@ -34,6 +63,7 @@ extension EditorViewController {
         guard isVisible != isPreviewVisible else { return }
         guard isVisible else {
             previewController?.view.removeFromSuperview()
+            scrollView.isHidden = false
             scrollView.frame = contentSplitView.bounds
             previewUpdateTask?.cancel()
             return
@@ -231,11 +261,19 @@ extension EditorViewController {
 
 extension EditorViewController: NSSplitViewDelegate {
     func splitView(_ splitView: NSSplitView, resizeSubviewsWithOldSize oldSize: NSSize) {
-        if splitView.subviews.count == 2, splitView.subviews.contains(where: { $0.frame.width < 1 }) {
+        if splitView.subviews.contains(where: \.isHidden) {
+            for subview in splitView.subviews {
+                subview.frame = subview.isHidden ? .zero : splitView.bounds
+            }
+        } else if splitView.subviews.count == 2, splitView.subviews.contains(where: { $0.frame.width < 1 }) {
             splitEvenly(splitView)
         } else {
             splitView.adjustSubviews()
         }
+    }
+
+    func splitView(_ splitView: NSSplitView, shouldHideDividerAt dividerIndex: Int) -> Bool {
+        splitView.subviews.contains(where: \.isHidden)
     }
 
     /// Gives editor and preview the same width.

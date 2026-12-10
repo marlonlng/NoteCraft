@@ -144,8 +144,16 @@ enum L10n {
         static let addTableRow = String(localized: "Add Row")
         static let addTableColumn = String(localized: "Add Column")
         static let tableOfContents = String(localized: "Insert or Update Table of Contents")
-        static let showPreview = String(localized: "Show Preview")
-        static let hidePreview = String(localized: "Hide Preview")
+        static let switchMarkdownView = String(localized: "Switch Markdown View")
+
+        /// The command that switches to `layout`.
+        static func markdownLayout(_ layout: MarkdownLayout) -> String {
+            switch layout {
+            case .editorAndPreview: String(localized: "Show Editor and Preview")
+            case .previewOnly: String(localized: "Show Preview Only")
+            case .editorOnly: String(localized: "Show Editor Only")
+            }
+        }
         static let exportHTML = String(localized: "Export as HTML…")
         static let copyFormatted = String(localized: "Copy as Formatted Text")
 

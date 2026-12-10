@@ -162,3 +162,14 @@ struct MarkdownStyleSheetTests {
         #expect(Language.language(forCodeFenceInfo: "klingon") == nil)
     }
 }
+
+struct MarkdownLayoutTests {
+    @Test func goesThroughBothPreviewAndEditor() {
+        #expect(MarkdownLayout.editorAndPreview.next() == .previewOnly)
+        #expect(MarkdownLayout.previewOnly.next() == .editorOnly)
+        #expect(MarkdownLayout.editorOnly.next() == .editorAndPreview)
+        #expect(MarkdownLayout.editorOnly.next(allowsSideBySide: false) == .previewOnly)
+        #expect(MarkdownLayout.allCases.map(\.showsEditor) == [true, false, true])
+        #expect(MarkdownLayout.allCases.map(\.showsPreview) == [true, true, false])
+    }
+}

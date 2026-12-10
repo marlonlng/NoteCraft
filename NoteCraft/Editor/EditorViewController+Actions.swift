@@ -5,7 +5,8 @@ import SwiftUI
 extension EditorViewController: NSToolbarItemValidation {
     func validateToolbarItem(_ item: NSToolbarItem) -> Bool {
         guard item.action == #selector(togglePreview(_:)) else { return true }
-        item.toolTip = isPreviewVisible ? L10n.Menu.hidePreview : L10n.Menu.showPreview
+        item.toolTip = L10n.Menu.markdownLayout(markdownLayout.next())
+        item.image = NSImage(systemSymbolName: markdownLayout.symbolName, accessibilityDescription: L10n.Accessibility.preview)
         return isMarkdownDocument
     }
 }
@@ -106,7 +107,7 @@ extension EditorViewController: NSMenuItemValidation {
         case #selector(toggleStatusBar(_:)):
             menuItem.title = showsStatusBar ? L10n.Menu.hideStatusBar : L10n.Menu.showStatusBar
         case #selector(togglePreview(_:)):
-            menuItem.title = isPreviewVisible ? L10n.Menu.hidePreview : L10n.Menu.showPreview
+            menuItem.title = L10n.Menu.markdownLayout(markdownLayout.next())
             return isMarkdownDocument
         case #selector(exportAsHTML(_:)), #selector(copyAsFormattedText(_:)):
             return isMarkdownDocument
@@ -191,5 +192,16 @@ extension EditorViewController: StatusBarActions {
 
     func detectIndentation() {
         document.detectIndentation()
+    }
+}
+
+extension MarkdownLayout {
+    /// The toolbar symbol for the layout on screen.
+    var symbolName: String {
+        switch self {
+        case .editorAndPreview: "rectangle.split.2x1"
+        case .previewOnly: "eye"
+        case .editorOnly: "doc.plaintext"
+        }
     }
 }

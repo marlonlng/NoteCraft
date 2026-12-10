@@ -28,26 +28,52 @@ struct MarkdownPreviewTests {
         #expect(!off.editor.isPreviewVisible)
     }
 
-    @Test func togglesPreviewAndClosesItForOtherLanguages() throws {
+    @Test func switchesBetweenBothPreviewAndEditorAndClosesThePreviewForOtherLanguages() throws {
         let fixture = try makeMarkdownEditor("text")
         defer { fixture.close() }
         let editor = fixture.editor
         let item = NSMenuItem(title: "", action: #selector(EditorViewController.togglePreview(_:)), keyEquivalent: "")
+        #expect(editor.markdownLayout == .editorAndPreview)
         #expect(editor.validateMenuItem(item))
-        #expect(item.title == L10n.Menu.hidePreview)
+        #expect(item.title == L10n.Menu.markdownLayout(.previewOnly))
         editor.togglePreview(nil)
-        #expect(!editor.isPreviewVisible)
+        #expect(editor.markdownLayout == .previewOnly)
+        #expect(editor.isPreviewVisible && editor.scrollView.isHidden)
         #expect(editor.validateMenuItem(item))
-        #expect(item.title == L10n.Menu.showPreview)
+        #expect(item.title == L10n.Menu.markdownLayout(.editorOnly))
         editor.togglePreview(nil)
-        #expect(editor.isPreviewVisible)
+        #expect(editor.markdownLayout == .editorOnly)
+        #expect(!editor.isPreviewVisible && !editor.scrollView.isHidden)
+        #expect(editor.validateMenuItem(item))
+        #expect(item.title == L10n.Menu.markdownLayout(.editorAndPreview))
+        editor.togglePreview(nil)
+        #expect(editor.markdownLayout == .editorAndPreview)
+        editor.setMarkdownLayout(.previewOnly)
         fixture.document.setLanguage(LanguageCatalog.swift)
-        #expect(!editor.isPreviewVisible)
+        #expect(editor.markdownLayout == .editorOnly)
+        #expect(!editor.scrollView.isHidden)
         #expect(!editor.validateMenuItem(item))
         editor.togglePreview(nil)
         #expect(!editor.isPreviewVisible)
         fixture.document.setLanguage(LanguageCatalog.markdown)
         #expect(editor.isPreviewVisible)
+    }
+
+    @Test func showsOnlyThePreviewAcrossTheFullWidth() throws {
+        let fixture = try makeMarkdownEditor("# Title")
+        defer { fixture.close() }
+        let window = try #require(fixture.windowController.window)
+        window.layoutIfNeeded()
+        let split = try #require(fixture.editor.contentSplitView)
+        fixture.editor.setMarkdownLayout(.previewOnly)
+        window.layoutIfNeeded()
+        let preview = try #require(fixture.editor.previewController?.view)
+        #expect(abs(preview.frame.width - split.bounds.width) < 1)
+        #expect(fixture.editor.splitView(split, shouldHideDividerAt: 0))
+        fixture.editor.setMarkdownLayout(.editorAndPreview)
+        window.layoutIfNeeded()
+        #expect(abs(split.subviews[0].frame.width - split.subviews[1].frame.width) < 3)
+        #expect(!fixture.editor.splitView(split, shouldHideDividerAt: 0))
     }
 
     @Test func keepsShareOfEditorAndPreview() throws {
@@ -557,7 +583,8 @@ struct MarkdownToolbarTests {
         #expect(preview.action == #selector(EditorViewController.togglePreview(_:)))
         #expect(!preview.isHidden)
         #expect(fixture.editor.validateToolbarItem(preview))
-        #expect(preview.toolTip == L10n.Menu.hidePreview)
+        #expect(preview.toolTip == L10n.Menu.markdownLayout(.previewOnly))
+        #expect(preview.image != nil)
         let find = try #require(controller.toolbar(toolbar, itemForItemIdentifier: .find, willBeInsertedIntoToolbar: true))
         #expect(fixture.editor.validateToolbarItem(find))
         #expect(fixture.textView.validateToolbarItem(tools.subitems[0]))

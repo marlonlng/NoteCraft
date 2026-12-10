@@ -47,7 +47,7 @@ struct HelpView: View {
             ShortcutEntry(keys: "⌘0", title: L10n.Menu.actualSize)
         ]),
         (L10n.Help.markdownSection, [
-            ShortcutEntry(keys: "⌥⌘P", title: L10n.Menu.showPreview),
+            ShortcutEntry(keys: "⌥⌘P", title: L10n.Menu.switchMarkdownView),
             ShortcutEntry(keys: "⌘B", title: L10n.Menu.bold),
             ShortcutEntry(keys: "⌘I", title: L10n.Menu.italic),
             ShortcutEntry(keys: "⌘K", title: L10n.Menu.link),

@@ -293,7 +293,7 @@ struct MainMenuBuilder {
         let menu = NSMenu(title: L10n.Menu.view)
         menu.addItem(item(L10n.Menu.showSidebar, #selector(NSSplitViewController.toggleSidebar(_:)), key: "s", modifiers: [.command, .control]))
         menu.addItem(item(L10n.Menu.hideStatusBar, #selector(EditorViewController.toggleStatusBar(_:))))
-        menu.addItem(item(L10n.Menu.showPreview, #selector(EditorViewController.togglePreview(_:)), key: "p", modifiers: [.command, .option]))
+        menu.addItem(item(L10n.Menu.switchMarkdownView, #selector(EditorViewController.togglePreview(_:)), key: "p", modifiers: [.command, .option]))
         menu.addItem(item(L10n.Menu.showTabBar, #selector(NSWindow.toggleTabBar(_:))))
         menu.addItem(item(L10n.Menu.showAllTabs, #selector(NSWindow.toggleTabOverview(_:))))
         menu.addItem(item(L10n.Menu.showToolbar, #selector(NSWindow.toggleToolbarShown(_:)), key: "t", modifiers: [.command, .option]))
