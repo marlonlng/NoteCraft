@@ -30,6 +30,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
+    func applicationDidBecomeActive(_ notification: Notification) {
+        if !isRunningTests {
+            ReviewPrompt.shared.recordUse()
+        }
+    }
+
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         EditorWindowController.isTerminating = true
         return .terminateNow

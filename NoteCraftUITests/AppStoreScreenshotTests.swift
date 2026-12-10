@@ -234,7 +234,8 @@ final class AppStoreScreenshotTests: XCTestCase {
         app = XCUIApplication()
         app.launchArguments += [
             "-ApplePersistenceIgnoreState", "YES", "-NSQuitAlwaysKeepsWindows", "NO", "-ShowsSidebar", "NO",
-            "-AppleWindowTabbingMode", "always", "-AppleLanguages", "(\(demo.language))", "-AppleLocale", demo.locale
+            "-AppleWindowTabbingMode", "always", "-AppleLanguages", "(\(demo.language))", "-AppleLocale", demo.locale,
+            "-DisablesReviewPrompt", "YES"
         ]
         app.launchArguments += dark ? ["-AppleInterfaceStyle", "Dark"] : ["-NSRequiresAquaSystemAppearance", "YES"]
         app.launch()

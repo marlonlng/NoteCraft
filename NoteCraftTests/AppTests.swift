@@ -369,3 +369,43 @@ struct ICloudFolderTests {
         #expect(container["NSUbiquitousContainerName"] as? String == "NoteCraft")
     }
 }
+
+@MainActor
+struct ReviewPromptTests {
+    private func makeDueTracker() -> ReviewTracker {
+        let tracker = ReviewTracker(defaults: TestSupport.makeDefaults(), version: "9.9")
+        let start = Date().addingTimeInterval(-10 * 86_400)
+        for day in 0..<5 {
+            tracker.recordUse(on: start.addingTimeInterval(Double(day) * 86_400))
+        }
+        return tracker
+    }
+
+    @Test func asksOnceAfterASavedDocumentClosed() async {
+        let prompt = ReviewPrompt(tracker: makeDueTracker())
+        prompt.delay = .zero
+        let controller = NSViewController()
+        var asked: [NSViewController] = []
+        prompt.quietController = { controller }
+        prompt.request = { asked.append($0) }
+        prompt.documentDidClose(wasSaved: false)
+        await prompt.waitUntilFinished()
+        #expect(asked.isEmpty)
+        prompt.documentDidClose(wasSaved: true)
+        await prompt.waitUntilFinished()
+        #expect(asked.count == 1 && asked.first === controller)
+        prompt.documentDidClose(wasSaved: true)
+        await prompt.waitUntilFinished()
+        #expect(asked.count == 1)
+    }
+
+    @Test func waitsForAQuietMoment() {
+        let prompt = ReviewPrompt(tracker: makeDueTracker())
+        var asked = 0
+        prompt.quietController = { nil }
+        prompt.request = { _ in asked += 1 }
+        prompt.requestIfQuiet()
+        #expect(asked == 0)
+        #expect(prompt.tracker.isDue())
+    }
+}

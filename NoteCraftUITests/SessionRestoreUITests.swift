@@ -15,7 +15,7 @@ final class SessionRestoreUITests: XCTestCase {
     func testRestoresUnsavedUntitledDocumentAfterQuit() {
         let marker = "Unsaved note \(UUID().uuidString.prefix(8))"
         let app = XCUIApplication()
-        app.launchArguments += ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launchArguments += ["-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-DisablesReviewPrompt", "YES"]
         app.launch()
         app.typeKey("n", modifierFlags: .command)
         let editor = app.windows.firstMatch.textViews["Text Editor"]
@@ -27,7 +27,7 @@ final class SessionRestoreUITests: XCTestCase {
         XCTAssertTrue(app.wait(for: .notRunning, timeout: 15))
 
         let relaunched = XCUIApplication()
-        relaunched.launchArguments += ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        relaunched.launchArguments += ["-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-DisablesReviewPrompt", "YES"]
         relaunched.launch()
         let restored = relaunched.textViews.matching(NSPredicate(format: "value == %@", marker)).firstMatch
         let wasRestored = restored.waitForExistence(timeout: 10)

@@ -225,6 +225,11 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSTool
         }
     }
 
+    func windowWillClose(_ notification: Notification) {
+        guard let document = textDocument else { return }
+        ReviewPrompt.shared.documentDidClose(wasSaved: document.fileURL != nil && !document.isDocumentEdited)
+    }
+
     func windowDidBecomeKey(_ notification: Notification) {
         loadEditorUnlessTerminating()
     }
