@@ -1,12 +1,13 @@
 # NoteCraft Privacy Policy
 
-Last updated: October 23, 2026
+Last updated: December 10, 2026
 
 NoteCraft is a text editor for macOS. It is built so that it doesn't collect any personal data.
 
 ## What data NoteCraft handles
 
 - **Your documents** are read and saved only on your Mac, in the places you choose.
+- **Documents in iCloud Drive:** if you save documents in the NoteCraft folder in iCloud Drive, Apple stores them in your iCloud account and syncs them to your other devices. NoteCraft has no server of its own for this.
 - **Unsaved documents** are kept locally by macOS so that NoteCraft can restore them at the next launch.
 - **Settings** such as font size or theme are stored locally in the macOS user defaults.
 - **Opened folders** are stored locally as security-scoped bookmarks so that NoteCraft can show the folder again at the next launch. The same applies to folders you allow for images in the Markdown preview.
@@ -30,13 +31,14 @@ NoteCraft is developed by Marlon Lange. For questions about privacy, open an iss
 
 # Datenschutzerklärung für NoteCraft
 
-Stand: 23. Oktober 2026
+Stand: 10. Dezember 2026
 
 NoteCraft ist ein Texteditor für macOS. Er ist so gebaut, dass keine personenbezogenen Daten erhoben werden.
 
 ## Welche Daten verarbeitet NoteCraft?
 
 - **Deine Dokumente** werden ausschließlich lokal auf deinem Mac gelesen und gesichert, an den Orten, die du selbst auswählst.
+- **Dokumente in iCloud Drive:** Sicherst du Dokumente im Ordner „NoteCraft“ in iCloud Drive, speichert Apple sie in deinem iCloud-Account und gleicht sie mit deinen anderen Geräten ab. NoteCraft hat dafür keinen eigenen Server.
 - **Ungesicherte Dokumente** bewahrt macOS lokal auf, damit NoteCraft sie beim nächsten Start wiederherstellen kann.
 - **Einstellungen** wie Schriftgröße oder Farbschema werden lokal in den Benutzereinstellungen von macOS gespeichert.
 - **Geöffnete Ordner** werden lokal als sicheres Lesezeichen (Security-Scoped Bookmark) gespeichert, damit NoteCraft den Ordner beim nächsten Start wieder anzeigen kann. Das gilt auch für Ordner, die du für Bilder in der Markdown-Vorschau erlaubst.

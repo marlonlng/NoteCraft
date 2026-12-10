@@ -86,6 +86,7 @@
 		BB18381820E9802270EB68D3 /* FileSearchModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = CFCDE95616CD17BA31373986 /* FileSearchModel.swift */; };
 		BB472E1EC6B6AAC2F79CCE62 /* MarkdownRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = D82E33292C531D14FBE9568E /* MarkdownRenderer.swift */; };
 		BE52A0DABD7AC7053013CC2F /* EditorTextView+Commands.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2EA10B8151AB39238DEBEC06 /* EditorTextView+Commands.swift */; };
+		C8D443A505AF0E5F22509D06 /* ICloudFolder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07F462439B0D4A98F8875A99 /* ICloudFolder.swift */; };
 		CC9B7FDA14A397FD170E8312 /* SettingsWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E2B1D242260B7F556859427 /* SettingsWindowController.swift */; };
 		CC9BB9219D7865D52EDE0E7E /* MarkdownFormattingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2BDE59F5D5B192E2AFFA9813 /* MarkdownFormattingTests.swift */; };
 		CD9FEE504779AABF3FF51EBB /* StatusBarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D3470362DCA8BF50411C5B8E /* StatusBarView.swift */; };
@@ -175,6 +176,7 @@
 		00CCAEDA427AFB4632158B50 /* ThemeColors.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThemeColors.swift; sourceTree = "<group>"; };
 		02656554C6AD49A39C67CDDC /* TextSearcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TextSearcher.swift; sourceTree = "<group>"; };
 		07B5B32F328BBA4ED3D3D276 /* Base.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Base.xcconfig; sourceTree = "<group>"; };
+		07F462439B0D4A98F8875A99 /* ICloudFolder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ICloudFolder.swift; sourceTree = "<group>"; };
 		08674D7D3DA5344EE2B93E2F /* FuzzyMatcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FuzzyMatcher.swift; sourceTree = "<group>"; };
 		0C7ABB6FCF5006AD2ADD233C /* SettingsStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsStore.swift; sourceTree = "<group>"; };
 		0D136268F7869F1B42605025 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
@@ -189,6 +191,7 @@
 		23E957634CF43D313B29FC04 /* LineOperationsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LineOperationsTests.swift; sourceTree = "<group>"; };
 		258BB410544CDA596171FB87 /* HeadingStylesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HeadingStylesView.swift; sourceTree = "<group>"; };
 		27B87203CE9D37705F17C235 /* SearchQuery.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchQuery.swift; sourceTree = "<group>"; };
+		28BF6ECF0F158F6466EB9D08 /* NoteCraft-iCloud.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = "NoteCraft-iCloud.entitlements"; sourceTree = "<group>"; };
 		2BDE59F5D5B192E2AFFA9813 /* MarkdownFormattingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarkdownFormattingTests.swift; sourceTree = "<group>"; };
 		2BF08FCC4C962E828B3119B6 /* WorkspaceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkspaceTests.swift; sourceTree = "<group>"; };
 		2DAA71FDDA876BB3E8EA23E5 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
@@ -431,6 +434,7 @@
 			children = (
 				4F21AEA2A681E5647A0ABBCE /* DisplayNames.swift */,
 				F21D3B8F18163B437C9F365E /* FindPasteboard.swift */,
+				07F462439B0D4A98F8875A99 /* ICloudFolder.swift */,
 				3D94A17188DA4F02EB014608 /* L10n.swift */,
 				0C7ABB6FCF5006AD2ADD233C /* SettingsStore.swift */,
 				00CCAEDA427AFB4632158B50 /* ThemeColors.swift */,
@@ -479,6 +483,7 @@
 				B6DE53E8787BE00F9320A6C4 /* StatusBar */,
 				6792C832F4B5A62BB9F84CEB /* Support */,
 				919B5F2E1A39E54A7B6D8940 /* Info.plist */,
+				28BF6ECF0F158F6466EB9D08 /* NoteCraft-iCloud.entitlements */,
 				61EBE987D2EC00CCDE4CA462 /* NoteCraft.entitlements */,
 			);
 			path = NoteCraft;
@@ -845,6 +850,7 @@
 				9F34EC36853C39A2B087F0F4 /* GoToLineView.swift in Sources */,
 				F91D48B04D4857AA65D69921 /* HeadingStylesView.swift in Sources */,
 				0DF2281C9180423E3C51BFE5 /* HelpWindowController.swift in Sources */,
+				C8D443A505AF0E5F22509D06 /* ICloudFolder.swift in Sources */,
 				1D943CACB46A280501FB4B5C /* L10n.swift in Sources */,
 				B7FF0304D5881AEAD0A2EF11 /* LineNumberRulerView.swift in Sources */,
 				A4ED7CC2516BB6174CB703EF /* MainMenuBuilder.swift in Sources */,
@@ -1157,7 +1163,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-				CODE_SIGN_ENTITLEMENTS = NoteCraft/NoteCraft.entitlements;
+				CODE_SIGN_ENTITLEMENTS = "NoteCraft/NoteCraft-iCloud.entitlements";
 				COMBINE_HIDPI_IMAGES = YES;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_HARDENED_RUNTIME = YES;

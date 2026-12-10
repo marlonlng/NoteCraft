@@ -17,6 +17,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     func applicationWillFinishLaunching(_ notification: Notification) {
+        ICloudFolder.registerDefaults()
         _ = SettingsStore.shared
         NSWindow.allowsAutomaticWindowTabbing = true
         NSApp.mainMenu = MainMenuBuilder(appDelegate: self).build()
@@ -25,6 +26,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         if !isRunningTests {
             WorkspaceModel.shared.restore()
+            ICloudFolder.prepare()
         }
     }
 

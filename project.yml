@@ -79,6 +79,11 @@ targets:
         NSSupportsAutomaticTermination: false
         NSSupportsSuddenTermination: false
         ITSAppUsesNonExemptEncryption: false
+        NSUbiquitousContainers:
+          iCloud.com.marlonlange.NoteCraft:
+            NSUbiquitousContainerIsDocumentScopePublic: true
+            NSUbiquitousContainerName: NoteCraft
+            NSUbiquitousContainerSupportedFolderLevels: Any
         CFBundleDocumentTypes:
           - CFBundleTypeName: Text Document
             CFBundleTypeRole: Editor
@@ -102,17 +107,10 @@ targets:
             LSItemContentTypes:
               - public.data
             NSDocumentClass: $(PRODUCT_MODULE_NAME).TextDocument
-    entitlements:
-      path: NoteCraft/NoteCraft.entitlements
-      properties:
-        com.apple.security.app-sandbox: true
-        com.apple.security.files.user-selected.read-write: true
-        com.apple.security.files.bookmarks.app-scope: true
-        com.apple.security.network.client: true
-        com.apple.security.print: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(NOTECRAFT_BUNDLE_ID_PREFIX).NoteCraft
+        CODE_SIGN_ENTITLEMENTS: NoteCraft/NoteCraft.entitlements
         PRODUCT_NAME: NoteCraft
         ENABLE_HARDENED_RUNTIME: YES
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
@@ -121,6 +119,9 @@ targets:
         LD_RUNPATH_SEARCH_PATHS: ["$(inherited)", "@executable_path/../Frameworks"]
         ENABLE_APP_SANDBOX: YES
         ENABLE_USER_SELECTED_FILES: readwrite
+      configs:
+        Release:
+          CODE_SIGN_ENTITLEMENTS: NoteCraft/NoteCraft-iCloud.entitlements
   NoteCraftKitTests:
     type: bundle.unit-test
     platform: macOS

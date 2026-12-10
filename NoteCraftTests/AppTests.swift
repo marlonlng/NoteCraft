@@ -331,3 +331,41 @@ struct WindowTests {
         _ = delegate.currentShareItems()
     }
 }
+
+@MainActor
+struct ICloudFolderTests {
+    @Test func createsTheDocumentsFolderOnce() throws {
+        let container = try TestSupport.makeTemporaryFolder()
+        defer { try? FileManager.default.removeItem(at: container) }
+        let documents = try #require(ICloudFolder.createDocumentsFolder(in: container))
+        #expect(documents.lastPathComponent == "Documents")
+        var isDirectory: ObjCBool = false
+        #expect(FileManager.default.fileExists(atPath: documents.path, isDirectory: &isDirectory) && isDirectory.boolValue)
+        #expect(ICloudFolder.createDocumentsFolder(in: container) == documents)
+    }
+
+    @Test func reportsAFolderThatCannotBeCreated() throws {
+        let folder = try TestSupport.makeTemporaryFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let file = folder.appendingPathComponent("container")
+        try Data().write(to: file)
+        #expect(ICloudFolder.createDocumentsFolder(in: file) == nil)
+    }
+
+    @Test func keepsTheNewDocumentAtLaunch() {
+        let defaults = TestSupport.makeDefaults()
+        ICloudFolder.registerDefaults(in: defaults)
+        #expect(defaults.object(forKey: ICloudFolder.openPanelAtLaunchKey) as? Bool == false)
+        defaults.set(true, forKey: ICloudFolder.openPanelAtLaunchKey)
+        ICloudFolder.registerDefaults(in: defaults)
+        #expect(defaults.bool(forKey: ICloudFolder.openPanelAtLaunchKey))
+    }
+
+    @Test func showsTheContainerAsANoteCraftFolder() throws {
+        let containers = try #require(Bundle.main.object(forInfoDictionaryKey: "NSUbiquitousContainers") as? [String: [String: Any]])
+        #expect(Array(containers.keys) == ["iCloud.com.marlonlange.NoteCraft"])
+        let container = try #require(containers.values.first)
+        #expect(container["NSUbiquitousContainerIsDocumentScopePublic"] as? Bool == true)
+        #expect(container["NSUbiquitousContainerName"] as? String == "NoteCraft")
+    }
+}

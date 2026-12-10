@@ -15,7 +15,7 @@ NoteCraft is an independent project and is not affiliated with Notepad++.
 - No plug-ins or macros
 - No autocompletion, language servers, Git integration or terminal
 - No side-by-side editing of two files and no diff
-- No iCloud sync and no iPhone or iPad app
+- No iPhone or iPad app
 - Requires macOS 26 or later
 
 The interface is available in English and German.
@@ -28,6 +28,7 @@ The interface is available in English and German.
 - **Search:** find bar with live match count, regular expressions with inline validation and a cheat sheet, replace with `$1` templates, and Find in Files across a folder with glob patterns.
 - **Editing:** syntax highlighting for 32 languages, line numbers, current-line and bracket highlighting, invisible characters, multiple cursors and column selection, select next/all occurrences, auto-indent, auto-closing pairs, comment toggling, line operations and text transformations (case, Base64, URL, HTML, order-preserving JSON).
 - **Markdown:** live preview next to the editor with GitHub Flavored Markdown, synchronized scrolling and theme colors; a formatting toolbar that highlights the formats at the cursor, bulleted and numbered lists, code blocks, list continuation, task lists, tables, a table of contents, image insertion and drag and drop, HTML export, printing and copying as formatted text.
+- **iCloud Drive:** a NoteCraft folder in iCloud Drive, so documents you save there are on all your devices.
 - **Mac-native:** document-based AppKit app with native tabs, Liquid Glass toolbar and sidebar, command palette (⇧⌘A), Open Quickly (⇧⌘O), a Settings window, built-in help and light, dark and high-contrast themes.
 - **Private:** no accounts, no tracking, no network access – except for images from the internet in the Markdown preview, and only when you allow it. NoteCraft runs in the App Sandbox and only opens files and folders you choose. See the [privacy policy](PRIVACY.md).
 
