@@ -21,6 +21,8 @@ public enum MarkdownPage {
     }
 
     /// The live preview page; only the script with `nonce` runs, and internet images load only when `allowsExternalImages` is set.
+    ///
+    /// The page takes the width of its view, so iPhone and iPad show it at its real size instead of a scaled-down desktop page.
     public static func previewHTML(body: String, css: String, nonce: String, allowsExternalImages: Bool) -> String {
         let images = "\(resourceScheme): data:" + (allowsExternalImages ? " https: http:" : "")
         let policy = "default-src 'none'; img-src \(images); style-src 'unsafe-inline'; script-src 'nonce-\(nonce)'"
@@ -29,6 +31,7 @@ public enum MarkdownPage {
         <html>
         <head>
         <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta http-equiv="Content-Security-Policy" content="\(policy)">
         <style id="theme">\(css)</style>
         </head>

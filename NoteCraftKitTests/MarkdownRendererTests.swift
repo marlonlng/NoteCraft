@@ -117,6 +117,7 @@ struct MarkdownPageTests {
         #expect(blocked.contains("script-src 'nonce-abc'"))
         #expect(blocked.contains("<script nonce=\"abc\">"))
         #expect(blocked.contains("<article id=\"content\"><p>x</p></article>"))
+        #expect(blocked.contains("<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">"))
         let allowed = MarkdownPage.previewHTML(body: "", css: "", nonce: "n", allowsExternalImages: true)
         #expect(allowed.contains("img-src notecraft: data: https: http:;"))
     }
