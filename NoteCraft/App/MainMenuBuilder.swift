@@ -328,6 +328,8 @@ struct MainMenuBuilder {
         menu.addItem(item(L10n.Menu.helpItem, #selector(AppDelegate.showHelp(_:)), key: "?", target: appDelegate))
         menu.addItem(item(L10n.Menu.keyboardShortcuts, #selector(AppDelegate.showHelp(_:)), target: appDelegate))
         menu.addItem(.separator())
+        menu.addItem(item(L10n.Menu.rateApp, #selector(AppDelegate.rateApp(_:)), target: appDelegate))
+        menu.addItem(.separator())
         menu.addItem(item(L10n.Menu.acknowledgements, #selector(AppDelegate.showAcknowledgements(_:)), target: appDelegate))
         return menu
     }

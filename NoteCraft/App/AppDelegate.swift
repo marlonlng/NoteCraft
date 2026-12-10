@@ -1,4 +1,5 @@
 import AppKit
+import NoteCraftKit
 
 @main
 @MainActor
@@ -64,6 +65,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc func showHelp(_ sender: Any?) {
         HelpWindowController.shared.showWindow(sender)
+    }
+
+    @objc func rateApp(_ sender: Any?) {
+        NSWorkspace.shared.open(ReviewTracker.writeReviewURL)
     }
 
     @objc func showAcknowledgements(_ sender: Any?) {

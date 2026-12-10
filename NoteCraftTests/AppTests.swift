@@ -408,4 +408,13 @@ struct ReviewPromptTests {
         #expect(asked == 0)
         #expect(prompt.tracker.isDue())
     }
+
+    @Test func offersRatingInTheHelpMenu() throws {
+        let delegate = AppDelegate()
+        let menu = MainMenuBuilder(appDelegate: delegate).build()
+        let help = try #require(menu.items.last?.submenu)
+        let rate = try #require(help.items.first { $0.action == #selector(AppDelegate.rateApp(_:)) })
+        #expect(rate.title == L10n.Menu.rateApp)
+        #expect(help.items[help.index(of: rate) - 1].isSeparatorItem)
+    }
 }

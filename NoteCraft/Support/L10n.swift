@@ -120,6 +120,7 @@ enum L10n {
 
         static let helpItem = String(localized: "NoteCraft Help")
         static let keyboardShortcuts = String(localized: "Keyboard Shortcuts")
+        static let rateApp = String(localized: "Rate NoteCraft on the App Store")
         static let regexCheatSheet = String(localized: "Regular Expression Cheat Sheet")
         static let acknowledgements = String(localized: "Acknowledgements")
 
